@@ -8,7 +8,7 @@
         "esbuild": "^0.28.1",
         "protobufjs": "^8.7.2",
         "protobufjs-cli": "^2.5.0",
-        "terser": "^5.46.0"
+        "terser": "^5.51.3"
     },
     "overrides": {
         "lodash": "^4.18.1",
