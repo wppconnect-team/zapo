@@ -1,5 +1,31 @@
 # zapo-js
 
+## 1.12.2
+
+### Patch Changes
+
+- Unwrap `lottieStickerMessage` and `audioStickerMessage`. A sticker sent in either envelope went out without `mediatype="sticker"` on the `<enc>`; both now resolve to `sticker`, as in WA Web. `unwrapMessage` descends into them, so a raw lottie or audio sticker posted to a newsletter now goes out as `sticker` media, and `resolveMediaPayload` finds the inner sticker for download.
+- Keep the quote and the disappearing timer on messages sent inside an envelope. `applyContextInfo` wrote the context onto the wrapper (`ephemeralMessage`, `viewOnceMessage`, `documentWithCaptionMessage`, the sticker wrappers and the rest), which has no `contextInfo`, so both were dropped; it now writes into the inner message and no longer mutates the caller's message. `pickIncomingExpirationSeconds`, `pickIncomingEphemeralSettingTimestamp` and `getContextInfo` also look inside every envelope, not only `ephemeralMessage`.
+
+## 1.12.1
+
+### Patch Changes
+
+- Classify `sender_drop` unavailable placeholders and skip their resend. `<unavailable type="sender_drop"/>` marks a message from a restricted chat that can only be shown on the primary phone. It fell into the `other` kind, so a companion queued a placeholder resend that WhatsApp Web never asks for in this case. `message_unavailable` now reports it as its own `sender_drop` kind, and it joins bot, hosted and view-once in the resend skip list.
+- Sync the vendored spec to WA Web `2.3000.1055156383` and refresh the advertised version, keeping the public API working across the upstream changes. `profile.getAboutStatus` resolves through the usync status query, since WA Web dropped the `FetchAboutStatus` MEX query; it still returns `null` for an empty status. `newsletter.fetchInsights` sends metric ids as strings, as the new variable shape requires, and still accepts numbers. `newsletter.fetchPendingInvites` carries the user id, since the query no longer selects `pn`. The app-state index args the spec renamed (`LabelEdit` `id` → `labelId`, `BusinessBroadcastCampaign` `campaign` → `campaignId`) are still accepted by `chat.set` and `chat.remove`, and mutation events carry both names. The `FetchNewChatMessageCappingInfo` argo reply decodes again on mobile-primary sessions, now that it selects `subscription_status`. `BotCapabilityMetadata.capabilities` is now encoded unpacked, as in WA Web's schema, and the default of `group_history_messages_time_limit_receiver_enforcement_secs` goes from 14 to 45 days.
+
+## 1.12.0
+
+### Minor Changes
+
+- Add `joinGroupViaLink` and flag pending membership requests in invite info. Joining a group that requires admin approval answers with a `<membership_approval_request jid/>` result instead of `<group>`, which `joinGroupViaInvite` rejected with a generic "expected <group>" error. `joinGroupViaLink` returns `{ status: 'joined' | 'pending', groupJid }`, reading only the jid like WhatsApp Web does. `queryGroupInviteInfo` now exposes `hasPendingMembershipRequest`, so a caller can skip a join that would fail with 409 conflict. `joinGroupViaInvite` is deprecated and unchanged.
+- Decode MEX argo responses with built-in wire types. Argo results carry no schema, so the previous decoder, which expected a type marker before every value, failed on any response with data. The decoder now walks the operation's wire type, reads the one-byte header the way WhatsApp writes it, claims blocks by wire key and resolves error paths to field names, and a wire type that does not match the payload fails loudly instead of producing a wrong value tree. The bundled table covers `FetchReachoutTimelock` and `FetchNewChatMessageCappingInfo`; other operations can be taught with `registerMexArgoWireType`. A boolean label other than 0 or 1 and a malformed wire stream now throw. The optional `argo-codec` peer dependency is dropped.
+
+### Patch Changes
+
+- Keep every id when a receipt batches several messages. `dispatchReceipt` passed only the ids after the first as `listIds`, but the list builder skips its own first element, so the second id of every batch reached neither the `id` attribute nor the `<list>`: a receipt for [A, B, C] went out as A and C, and [A, B] as A alone. The stanza stayed well formed and the server accepted it, so a read receipt marking all but one message read failed silently. `listIds` now carries the full id list; both `sendReceipt` overloads were affected.
+- Refresh the advertised WA Web version to `2.3000.1054821409`.
+
 ## 1.11.0
 
 ### Minor Changes
