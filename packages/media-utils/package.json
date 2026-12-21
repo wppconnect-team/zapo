@@ -42,7 +42,7 @@
         }
     },
     "devDependencies": {
-        "sharp": "^0.35.3",
+        "sharp": "^0.35.6",
         "file-type": "^22.0.1",
         "zapo-js": "file:../.."
     },
